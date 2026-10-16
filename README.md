@@ -3,7 +3,8 @@ I want to develop an IOT based lighting system that allows users to control mult
 
 Most RGB lighting, however is configured manually, instead we can use automated systems to adjust the lighting brightness and settings depending on the time of day, brightness reflected from their screen and other activities the user could be doing. 
 
-#Possible Sensors 
+##Possible Sensors 
+
 **Ambient light sensors:** Measures how bright or dark the room is.
 
 **Montion Sensors:** Detects movement in a room or designated area
