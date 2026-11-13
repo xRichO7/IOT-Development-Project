@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Lighting Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <header>
+            <div>
+                <h1>Smart Lighting</h1>
+                <p>Room lighting control dashboard</p>
+            </div>
+            <span class="status">● System Online</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Room Overview</h2>
+            <p>Monitor your environment and manage your lighting.</p>
+        </section>
+
+        <section class="sensor-grid">
+
+            <div class="card">
+                <h3>Ambient Light</h3>
+                <div class="value" id="lightLevel">--</div>
+                <p>Current light level</p>
+            </div>
+
+            <div class="card">
+                <h3>Motion Detection</h3>
+                <div class="value" id="motionStatus">--</div>
+                <p>Room activity</p>
+            </div>
+
+        </section>
+
+        <section class="card lighting-card">
+
+            <h2>Lighting Controls</h2>
+
+            <div class="control-row">
+                <div>
+                    <h3>Power</h3>
+                    <p>Turn your RGB lights on or off</p>
+                </div>
+                <button id="powerButton" onclick="togglePower()">
+                    Loading...
+                </button>
+            </div>
+
+            <div class="control">
+                <h3>Brightness</h3>
+                <div class="brightness-row">
+                    <input
+                        type="range"
+                        id="brightness"
+                        min="0"
+                        max="100"
+                        value="75"
+                        oninput="updateBrightnessValue()"
+                        onchange="changeBrightness()"
+                    >
+                    <span id="brightnessValue">75%</span>
+                </div>
+            </div>
+
+            <div class="control">
+                <h3>Lighting Colour</h3>
+                <select id="colour" onchange="changeColour()">
+                    <option value="purple">Purple</option>
+                    <option value="blue">Blue</option>
+                    <option value="red">Red</option>
+                    <option value="green">Green</option>
+                    <option value="white">White</option>
+                </select>
+            </div>
+
+        </section>
+
+        <footer>
+            <p>Smart Adaptive Room Lighting System</p>
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

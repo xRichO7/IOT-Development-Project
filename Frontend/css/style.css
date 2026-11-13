@@ -1,0 +1,152 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #11111b;
+    color: white;
+    padding: 30px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+header h1 {
+    color: #b58aff;
+    margin-bottom: 8px;
+}
+
+header p, .welcome p, .card p {
+    color: #aaa;
+}
+
+.status {
+    color: #65df91;
+    font-size: 14px;
+}
+
+.welcome {
+    margin-bottom: 25px;
+}
+
+.welcome h2 {
+    margin-bottom: 8px;
+}
+
+.sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: #1e1e2e;
+    border: 1px solid #33334a;
+    border-radius: 12px;
+    padding: 25px;
+}
+
+.card h3 {
+    margin-bottom: 15px;
+}
+
+.value {
+    font-size: 32px;
+    font-weight: bold;
+    color: #b58aff;
+    margin-bottom: 8px;
+}
+
+.lighting-card h2 {
+    margin-bottom: 25px;
+}
+
+.control-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.control-row p {
+    margin-top: 6px;
+}
+
+button {
+    background: #8b5cf6;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #7042d8;
+}
+
+.control {
+    margin-bottom: 25px;
+}
+
+.control h3 {
+    margin-bottom: 15px;
+}
+
+.brightness-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+input[type="range"] {
+    flex: 1;
+    accent-color: #a78bfa;
+    cursor: pointer;
+}
+
+select {
+    background: #29293b;
+    color: white;
+    border: 1px solid #44445a;
+    padding: 12px;
+    border-radius: 8px;
+    width: 100%;
+}
+
+footer {
+    text-align: center;
+    color: #777;
+    margin-top: 35px;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 18px;
+    }
+
+    .sensor-grid {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        align-items: flex-start;
+        gap: 15px;
+        flex-direction: column;
+    }
+}

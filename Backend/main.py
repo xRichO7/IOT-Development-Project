@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from database import create_database, save_reading, get_readings
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
