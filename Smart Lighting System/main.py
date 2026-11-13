@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from database import create_database, save_reading, get_readings
 
 app = FastAPI()
 
@@ -44,3 +45,19 @@ def change_brightness(level: int):
 def change_colour(colour: str):
     lighting_data["colour"] = colour
     return lighting_data
+
+
+
+@app.post("/sensors/save")
+def save_sensor_reading(light_level: float, motion_detected: bool):
+    save_reading(light_level, motion_detected)
+
+    return {
+        "message": "Sensor reading saved successfully",
+        "light_level": light_level,
+        "motion_detected": motion_detected
+    }
+
+@app.get("/sensors/history")
+def sensor_history():
+    return get_readings()
