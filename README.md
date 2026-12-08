@@ -40,9 +40,8 @@ python Backend/grant_pi_token.py
 python -m uvicorn Backend.main:app --host 127.0.0.1 --port 8000
 python Hardware/pi_client.py --simulate
 
-
+## Hardware Wiring Diagram
+![alt text](image-1.png)
 
 ## Known Issues 
-GY-302 BH1750 and WS2812 modules shipped with unsoldered headers; --simulate mode is used to test live PubNub TLS + Access Manager streaming safely without risking loose-pin shorts.
-
 PIR motion sensor pins were damaged, room activity uses the DS3231 RTC schedule 
