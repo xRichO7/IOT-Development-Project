@@ -1,4 +1,7 @@
 ## IOT-Development-Project
+
+**GitHub Repository:** https://github.com/xRichO7/IOT-Development-Project
+
 LumiSense is a remote monitoring and adaptive RGB room lighting prototype built with a Raspberry Pi 5, PubNub, FastAPI and SQLite. The systems monitors ambient room light intensity and real clock activity from the hardware, processing incoming telemetry streams in real time to classify room conditions. It automatically adjusts RGB lighting brightness when Adaptive Auto-Mode is active and allows authenticated users to monitor and control their lights remotely through a secure web dashboard
 
 ## System Architechture and Data Flow 
@@ -34,4 +37,15 @@ LumiSense is a remote monitoring and adaptive RGB room lighting prototype built 
 
 1. **Install dependencies:**
    ```bash
-   pip install -r requirements.txt
+pip install -r requirements.txt
+python Backend/grant_pi_token.py
+python -m uvicorn Backend.main:app --host 127.0.0.1 --port 8000
+python Hardware/pi_client.py --simulate
+
+
+
+
+## Known Issues 
+GY-302 BH1750 and WS2812 modules shipped with unsoldered headers; --simulate mode is used to test live PubNub TLS + Access Manager streaming safely without risking loose-pin shorts.
+
+PIR motion sensor pins were damaged, room activity uses the DS3231 RTC schedule 
