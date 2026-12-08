@@ -47,3 +47,5 @@ python Hardware/pi_client.py --simulate
 Pi SD card was flashed for campus Wi-Fi, so --simulate generates sensor values over live PubNub Cloud TLS and PAM
 
 PIR motion sensor pins were damaged, room activity uses the DS3231 RTC schedule 
+
+AWS EC2 and custom https domain was unfortunately completed. Instead uvicorn is configured to bind locally
