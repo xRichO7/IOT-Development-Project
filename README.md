@@ -6,8 +6,8 @@ LumiSense is a remote monitoring and adaptive RGB room lighting prototype built 
 
 
 ## Hardware Components and Raspberry Pi 5 Wiring
-| Component |
--------------
-| GY-302 BH1750 Light Sensor|
-| WINGONEER DS3231 RTC|
-|WS2812 8-LED RGB Module|
+| Components   |
+| -------- | 
+| GY-302 BH1750 Light Sensor  | 
+| WINGONEER DS3231 RTC | 
+| WS2812 8-LED RGB Module    | 
