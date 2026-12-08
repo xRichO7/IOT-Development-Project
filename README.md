@@ -11,3 +11,27 @@ LumiSense is a remote monitoring and adaptive RGB room lighting prototype built 
 | GY-302 BH1750 Light Sensor  | 
 | WINGONEER DS3231 RTC | 
 | WS2812 8-LED RGB Module    | 
+
+
+## Security Architecture
+
+### 1. Data in Transit
+* **PubNub TLS Encryption:** Both `Backend/pubnub_service.py` and `Hardware/pi_client.py` enforce `pnconfig.ssl = True`, encrypting all publish/subscribe payloads in transit over TLS.
+* **Web Traffic & Token Transport:** Structured behind an Nginx HTTPS reverse proxy forwarding to Uvicorn bound locally on `127.0.0.1:8000`. Authentication uses signed HS256 JWTs (`PyJWT`) via `Bearer` headers and `HttpOnly`, `SameSite=Lax` cookies.
+
+### 2. Data at Rest
+* **Password Hashing:** User credentials in SQLite (`users` table) are hashed at rest using Argon2id (`pwdlib.PasswordHash.recommended()`), incorporating a cryptographic per-user salt.
+* **Secret Management:** All sensitive keys (`APP_SECRET_KEY`, `PUBNUB_SECRET_KEY`, admin credentials) reside strictly in untracked `.env` / `.env.pi` files blocked by `.gitignore` and wrapped in Pydantic `SecretStr` (`Backend/config.py`).
+* **SQL Injection Prevention:** All database operations in `Backend/database.py` use parameterized `?` placeholders.
+
+### 3. Pub-Sub Channel & Endpoint Access Control
+* **Least-Privilege PAM v3 Tokens:** `PUBNUB_SECRET_KEY` never leaves the backend server. `Backend/grant_pi_token.py` (and `POST /api/devices/token`) issues a time-limited (24-hour TTL) PubNub Access Manager v3 token bound to `lumisense-pi-01`, granting write-only access to `lumisense-sensors` and read-only access to `lumisense-controls`.
+* **Locked API & Hardened Server Config:** Every `/api/*` sensor, lighting, and device-token endpoint requires a valid `CurrentUser` JWT dependency (`401 Unauthorized` when unauthenticated), and FastAPI's default `/docs` and `/openapi.json` routes are disabled by default.
+
+---
+
+## Running the Project
+
+1. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
