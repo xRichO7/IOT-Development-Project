@@ -5,7 +5,7 @@
 LumiSense is a remote monitoring and adaptive RGB room lighting prototype built with a Raspberry Pi 5, PubNub, FastAPI and SQLite. The systems monitors ambient room light intensity and real clock activity from the hardware, processing incoming telemetry streams in real time to classify room conditions. It automatically adjusts RGB lighting brightness when Adaptive Auto-Mode is active and allows authenticated users to monitor and control their lights remotely through a secure web dashboard
 
 ## System Architechture and Data Flow 
-
+![alt text](image.png)
 
 
 ## Hardware Components and Raspberry Pi 5 Wiring
@@ -35,13 +35,10 @@ LumiSense is a remote monitoring and adaptive RGB room lighting prototype built 
 
 ## Running the Project
 
-1. **Install dependencies:**
-   ```bash
 pip install -r requirements.txt
 python Backend/grant_pi_token.py
 python -m uvicorn Backend.main:app --host 127.0.0.1 --port 8000
 python Hardware/pi_client.py --simulate
-
 
 
 
