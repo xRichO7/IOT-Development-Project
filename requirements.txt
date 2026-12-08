@@ -1,4 +1,9 @@
-fastapi
+fastapi[standard]
 uvicorn
 python-dotenv
+pydantic-settings
+pwdlib[argon2]
+pyjwt
+jinja2
+python-multipart
 pubnub

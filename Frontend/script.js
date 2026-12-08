@@ -1,9 +1,20 @@
 let currentPowerState = false;
 let currentAutoState = true;
 
+function getToken() {
+    return localStorage.getItem("access_token");
+}
+
 async function apiFetch(path, options = {}) {
-    const response = await fetch(path, options);
+    const token = getToken();
+    const headers = { ...(options.headers || {}) };
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(path, { ...options, headers });
     if (response.status === 401) {
+        localStorage.removeItem("access_token");
         window.location.href = "/login";
         throw new Error("Unauthorized");
     }
@@ -12,7 +23,7 @@ async function apiFetch(path, options = {}) {
 
 async function loadSensors() {
     try {
-        const response = await apiFetch("/sensors");
+        const response = await apiFetch("/api/sensors");
         const data = await response.json();
 
         document.getElementById("lightLevel").textContent =
@@ -28,7 +39,7 @@ async function loadSensors() {
 
 async function loadLights() {
     try {
-        const response = await apiFetch("/lights");
+        const response = await apiFetch("/api/lights");
         const data = await response.json();
 
         currentPowerState = Boolean(data.power);
@@ -56,7 +67,7 @@ async function loadLights() {
 
 async function loadHistory() {
     try {
-        const response = await apiFetch("/sensors/history");
+        const response = await apiFetch("/api/sensors/history");
         const rows = await response.json();
         const tbody = document.getElementById("historyBody");
         tbody.innerHTML = "";
@@ -92,12 +103,12 @@ async function loadHistory() {
 }
 
 async function togglePower() {
-    await apiFetch(`/lights/power/${!currentPowerState}`, { method: "PUT" });
+    await apiFetch(`/api/lights/power/${!currentPowerState}`, { method: "PUT" });
     loadLights();
 }
 
 async function toggleAutoMode() {
-    await apiFetch(`/lights/auto/${!currentAutoState}`, { method: "PUT" });
+    await apiFetch(`/api/lights/auto/${!currentAutoState}`, { method: "PUT" });
     loadLights();
 }
 
@@ -108,18 +119,19 @@ function updateBrightnessValue() {
 
 async function changeBrightness() {
     const brightness = document.getElementById("brightness").value;
-    await apiFetch(`/lights/brightness/${brightness}`, { method: "PUT" });
+    await apiFetch(`/api/lights/brightness/${brightness}`, { method: "PUT" });
     loadLights();
 }
 
 async function changeColour() {
     const colour = document.getElementById("colour").value;
-    await apiFetch(`/lights/colour/${colour}`, { method: "PUT" });
+    await apiFetch(`/api/lights/colour/${colour}`, { method: "PUT" });
     loadLights();
 }
 
 async function logout() {
-    await fetch("/auth/logout", { method: "POST" });
+    localStorage.removeItem("access_token");
+    await fetch("/api/user/logout", { method: "POST" });
     window.location.href = "/login";
 }
 

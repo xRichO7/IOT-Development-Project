@@ -1,6 +1,3 @@
-import hashlib
-import hmac
-import secrets
 import sqlite3
 from pathlib import Path
 
@@ -13,29 +10,7 @@ def get_connection():
     return conn
 
 
-def hash_password(password: str, salt: str = None) -> str:
-    """Hash password at rest using PBKDF2-HMAC-SHA256 + 16-byte random salt."""
-    if salt is None:
-        salt = secrets.token_hex(16)
-    derived_key = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt.encode("utf-8"),
-        100_000,
-    )
-    return f"{salt}${derived_key.hex()}"
-
-
-def verify_password(plain_password: str, stored_hash: str) -> bool:
-    """Constant-time password verification."""
-    if "$" not in stored_hash:
-        return False
-    salt, _ = stored_hash.split("$", 1)
-    expected_hash = hash_password(plain_password, salt)
-    return hmac.compare_digest(expected_hash, stored_hash)
-
-
-def create_database(admin_username: str = None, admin_password: str = None):
+def create_database(admin_username: str = None, admin_password_hash: str = None):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -78,29 +53,44 @@ def create_database(admin_username: str = None, admin_password: str = None):
         VALUES (1, 1, 75, 'purple', 1)
     """)
 
-    if admin_username and admin_password:
+    if admin_username and admin_password_hash:
         existing = cursor.execute(
-            "SELECT id FROM users WHERE username = ?", (admin_username,)
+            "SELECT id, password_hash FROM users WHERE lower(username) = lower(?)",
+            (admin_username,),
         ).fetchone()
         if not existing:
             cursor.execute(
                 "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-                (admin_username, hash_password(admin_password)),
+                (admin_username, admin_password_hash),
+            )
+        elif not str(existing["password_hash"]).startswith("$argon2"):
+            cursor.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (admin_password_hash, existing["id"]),
             )
 
     conn.commit()
     conn.close()
 
 
-def authenticate_user(username: str, password: str) -> bool:
+def get_user_by_username(username: str) -> dict | None:
     conn = get_connection()
     row = conn.execute(
-        "SELECT password_hash FROM users WHERE username = ?", (username,)
+        "SELECT id, username, password_hash FROM users WHERE lower(username) = lower(?)",
+        (username,),
     ).fetchone()
     conn.close()
-    if not row:
-        return False
-    return verify_password(password, row["password_hash"])
+    return dict(row) if row else None
+
+
+def get_user_by_id(user_id: int) -> dict | None:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT id, username FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
 
 
 def save_reading(light_level: float, motion_detected: bool, room_status: str = "Monitored"):
@@ -141,6 +131,7 @@ def get_latest_reading():
     if readings:
         return readings[0]
     return {
+        "id": None,
         "light_level": 350.0,
         "motion_detected": False,
         "room_status": "Waiting for sensor data",

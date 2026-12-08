@@ -1,8 +1,10 @@
-import os
 from pubnub.callbacks import SubscribeCallback
 from pubnub.models.consumer.v3.channel import Channel
 from pubnub.pnconfiguration import PNConfiguration
 from pubnub.pubnub import PubNub
+
+from config import settings
+from database import get_lighting_state, save_reading, update_lighting_state
 
 
 class SensorSubscribeListener(SubscribeCallback):
@@ -33,11 +35,11 @@ class PubNubBridge:
     """Manages TLS-encrypted PubNub communication and Access Manager v3 tokens."""
 
     def __init__(self, on_sensor_data=None):
-        self.publish_key = os.getenv("PUBNUB_PUBLISH_KEY", "").strip()
-        self.subscribe_key = os.getenv("PUBNUB_SUBSCRIBE_KEY", "").strip()
-        self.secret_key = os.getenv("PUBNUB_SECRET_KEY", "").strip()
-        self.sensor_channel = os.getenv("PUBNUB_SENSOR_CHANNEL", "lumisense-sensors").strip()
-        self.control_channel = os.getenv("PUBNUB_CONTROL_CHANNEL", "lumisense-controls").strip()
+        self.publish_key = settings.pubnub_publish_key.strip()
+        self.subscribe_key = settings.pubnub_subscribe_key.strip()
+        self.secret_key = settings.pubnub_secret_key.get_secret_value().strip()
+        self.sensor_channel = settings.pubnub_sensor_channel.strip()
+        self.control_channel = settings.pubnub_control_channel.strip()
         self.on_sensor_data = on_sensor_data
         self.pubnub = None
         self.listener = None
@@ -52,7 +54,7 @@ class PubNubBridge:
         pnconfig.subscribe_key = self.subscribe_key
         pnconfig.secret_key = self.secret_key
         pnconfig.user_id = "lumisense-web-server"
-        pnconfig.ssl = True  # Enforce TLS encryption in transit
+        pnconfig.ssl = True
         return PubNub(pnconfig)
 
     def start(self):
@@ -73,7 +75,6 @@ class PubNubBridge:
             self.pubnub = None
 
     def publish_control(self, lighting_state: dict):
-        """Publish updated lighting commands to the IoT device over TLS."""
         if not self.pubnub:
             return
         self.pubnub.publish().channel(self.control_channel).message(lighting_state).pn_async(
@@ -81,7 +82,6 @@ class PubNubBridge:
         )
 
     def grant_device_token(self, device_id: str = "lumisense-pi-01", ttl_minutes: int = 1440) -> str:
-        """Issue a least-privilege PAM v3 token: write-only sensors, read-only controls."""
         if not self.is_configured:
             raise RuntimeError("PubNub keys are not configured in .env")
         client = self.pubnub or self._build_client()
@@ -96,3 +96,41 @@ class PubNubBridge:
             .sync()
         )
         return envelope.result.get_token()
+
+
+def process_sensor_stream(light_level: float, motion_detected: bool) -> dict:
+    """Analyse incoming sensor stream (MLO3) and auto-adjust lights when Auto Mode is enabled."""
+    before_state = get_lighting_state()
+
+    if not motion_detected:
+        room_status = "Idle - No Motion"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=False)
+    elif light_level < 200:
+        room_status = "Active - Dark Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=True, brightness=90)
+    elif light_level < 450:
+        room_status = "Active - Dim Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=True, brightness=55)
+    else:
+        room_status = "Active - Bright Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=False)
+
+    save_reading(light_level, motion_detected, room_status)
+    after_state = get_lighting_state()
+
+    if after_state != before_state:
+        pubnub_bridge.publish_control(after_state)
+
+    return {
+        "light_level": light_level,
+        "motion_detected": motion_detected,
+        "room_status": room_status,
+        "lighting": after_state,
+    }
+
+
+pubnub_bridge = PubNubBridge(on_sensor_data=process_sensor_stream)
