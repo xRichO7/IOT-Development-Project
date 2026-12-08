@@ -44,4 +44,6 @@ python Hardware/pi_client.py --simulate
 ![alt text](image-1.png)
 
 ## Known Issues 
+Pi SD card was flashed for campus Wi-Fi, so --simulate generates sensor values over live PubNub Cloud TLS and PAM
+
 PIR motion sensor pins were damaged, room activity uses the DS3231 RTC schedule 
