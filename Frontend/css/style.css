@@ -150,3 +150,120 @@ footer {
         flex-direction: column;
     }
 }
+
+.sensor-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.status-value {
+    font-size: 22px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.secondary-btn {
+    background: #29293b;
+    border: 1px solid #44445a;
+}
+
+.secondary-btn:hover {
+    background: #383850;
+}
+
+.active-toggle {
+    background: #10b981;
+}
+
+.active-toggle:hover {
+    background: #059669;
+}
+
+.history-card {
+    margin-top: 20px;
+}
+
+.history-card h2 {
+    margin-bottom: 18px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid #2b2b3d;
+}
+
+th {
+    color: #b58aff;
+}
+
+.login-wrapper {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+}
+
+.login-card h1 {
+    color: #b58aff;
+    margin-bottom: 8px;
+}
+
+.login-subtitle {
+    margin-bottom: 24px;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #ccc;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #44445a;
+    background: #29293b;
+    color: white;
+}
+
+.full-btn {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.error-text {
+    color: #f87171;
+    font-size: 14px;
+    min-height: 20px;
+}
+
+@media (max-width: 768px) {
+    .sensor-grid {
+        grid-template-columns: 1fr;
+    }
+}

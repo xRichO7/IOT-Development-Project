@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Lighting Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+    <title>LumiSense</title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
@@ -13,19 +12,21 @@
 
         <header>
             <div>
-                <h1>Smart Lighting</h1>
+                <h1>LumiSense</h1>
                 <p>Room lighting control dashboard</p>
             </div>
-            <span class="status">● System Online</span>
+            <div class="header-actions">
+                <span class="status" id="systemStatus">● System Online</span>
+                <button class="secondary-btn" onclick="logout()">Sign Out</button>
+            </div>
         </header>
 
         <section class="welcome">
             <h2>Room Overview</h2>
-            <p>Monitor your environment and manage your lighting.</p>
+            <p>Monitor live IoT telemetry and manage adaptive room lighting.</p>
         </section>
 
         <section class="sensor-grid">
-
             <div class="card">
                 <h3>Ambient Light</h3>
                 <div class="value" id="lightLevel">--</div>
@@ -38,20 +39,30 @@
                 <p>Room activity</p>
             </div>
 
+            <div class="card">
+                <h3>Stream Analysis</h3>
+                <div class="value status-value" id="roomStatus">--</div>
+                <p>Automated environment state</p>
+            </div>
         </section>
 
         <section class="card lighting-card">
-
             <h2>Lighting Controls</h2>
 
             <div class="control-row">
                 <div>
-                    <h3>Power</h3>
-                    <p>Turn your RGB lights on or off</p>
+                    <h3>Adaptive Auto-Mode</h3>
+                    <p>Automatically adjust power & brightness based on lux and motion</p>
                 </div>
-                <button id="powerButton" onclick="togglePower()">
-                    Loading...
-                </button>
+                <button id="autoModeButton" onclick="toggleAutoMode()">Loading...</button>
+            </div>
+
+            <div class="control-row">
+                <div>
+                    <h3>Power</h3>
+                    <p>Turn your RGB lights on or off manually</p>
+                </div>
+                <button id="powerButton" onclick="togglePower()">Loading...</button>
             </div>
 
             <div class="control">
@@ -80,7 +91,25 @@
                     <option value="white">White</option>
                 </select>
             </div>
+        </section>
 
+        <section class="card history-card">
+            <h2>Recent Sensor Stream History</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp (UTC)</th>
+                            <th>Light (lux)</th>
+                            <th>Motion</th>
+                            <th>Extracted State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="4">No readings logged yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <footer>
@@ -89,6 +118,6 @@
 
     </div>
 
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
 </body>
 </html>
