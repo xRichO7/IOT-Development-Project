@@ -12,11 +12,12 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-# Ensure Backend modules resolve regardless of working directory
 BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent
 FRONTEND_DIR = PROJECT_ROOT / "Frontend"
 sys.path.insert(0, str(BACKEND_DIR))
+
+load_dotenv(PROJECT_ROOT / ".env")
 
 from database import (
     authenticate_user,
@@ -27,8 +28,7 @@ from database import (
     save_reading,
     update_lighting_state,
 )
-
-load_dotenv(PROJECT_ROOT / ".env")
+from pubnub_service import PubNubBridge
 
 APP_SECRET_KEY = os.getenv("APP_SECRET_KEY")
 if not APP_SECRET_KEY:
@@ -42,13 +42,53 @@ SESSION_COOKIE_NAME = "lumisense_session"
 SESSION_TTL_SECONDS = 8 * 3600
 
 
+# --- Real-Time Sensor Stream Processor (MLO3) ---
+def process_sensor_stream(light_level: float, motion_detected: bool) -> dict:
+    """Analyse incoming sensor stream and auto-adjust lights when Auto Mode is enabled."""
+    before_state = get_lighting_state()
+
+    if not motion_detected:
+        room_status = "Idle - No Motion"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=False)
+    elif light_level < 200:
+        room_status = "Active - Dark Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=True, brightness=90)
+    elif light_level < 450:
+        room_status = "Active - Dim Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=True, brightness=55)
+    else:
+        room_status = "Active - Bright Room"
+        if before_state["auto_mode"]:
+            update_lighting_state(power=False)
+
+    save_reading(light_level, motion_detected, room_status)
+    after_state = get_lighting_state()
+
+    if after_state != before_state:
+        pubnub_bridge.publish_control(after_state)
+
+    return {
+        "light_level": light_level,
+        "motion_detected": motion_detected,
+        "room_status": room_status,
+        "lighting": after_state,
+    }
+
+
+pubnub_bridge = PubNubBridge(on_sensor_data=process_sensor_stream)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_database(ADMIN_USERNAME, ADMIN_PASSWORD)
+    pubnub_bridge.start()
     yield
+    pubnub_bridge.stop()
 
 
-# Disable public /docs by default to avoid default server configuration leaks
 app = FastAPI(
     title="LumiSense IoT Server",
     docs_url="/docs" if ENABLE_DOCS else None,
@@ -106,37 +146,6 @@ def require_auth(request: Request) -> str:
     return username
 
 
-# --- Real-Time Sensor Stream Processor (MLO3) ---
-def process_sensor_stream(light_level: float, motion_detected: bool) -> dict:
-    """Analyse incoming sensor stream and auto-adjust lights when Auto Mode is enabled."""
-    state = get_lighting_state()
-
-    if not motion_detected:
-        room_status = "Idle - No Motion"
-        if state["auto_mode"]:
-            update_lighting_state(power=False)
-    elif light_level < 200:
-        room_status = "Active - Dark Room"
-        if state["auto_mode"]:
-            update_lighting_state(power=True, brightness=90)
-    elif light_level < 450:
-        room_status = "Active - Dim Room"
-        if state["auto_mode"]:
-            update_lighting_state(power=True, brightness=55)
-    else:
-        room_status = "Active - Bright Room"
-        if state["auto_mode"]:
-            update_lighting_state(power=False)
-
-    save_reading(light_level, motion_detected, room_status)
-    return {
-        "light_level": light_level,
-        "motion_detected": motion_detected,
-        "room_status": room_status,
-        "lighting": get_lighting_state(),
-    }
-
-
 # --- Models ---
 class LoginRequest(BaseModel):
     username: str
@@ -146,6 +155,11 @@ class LoginRequest(BaseModel):
 class SensorPayload(BaseModel):
     light_level: float
     motion_detected: bool
+
+
+class DeviceTokenRequest(BaseModel):
+    device_id: str = "lumisense-pi-01"
+    ttl_minutes: int = 1440
 
 
 # --- Frontend Page Routes ---
@@ -191,7 +205,7 @@ def logout(response: Response):
     return {"message": "Logged out"}
 
 
-# --- Protected Sensor & Lighting API Endpoints ---
+# --- Protected Sensor, Lighting & Device Security Endpoints ---
 @app.get("/sensors")
 def get_sensors(user: str = Depends(require_auth)):
     return get_latest_reading()
@@ -214,20 +228,25 @@ def get_lights(user: str = Depends(require_auth)):
 
 @app.put("/lights/power/{status}")
 def change_power(status: bool, user: str = Depends(require_auth)):
-    # Manual power toggle disables auto_mode so manual override sticks
-    return update_lighting_state(power=status, auto_mode=False)
+    state = update_lighting_state(power=status, auto_mode=False)
+    pubnub_bridge.publish_control(state)
+    return state
 
 
 @app.put("/lights/auto/{enabled}")
 def change_auto_mode(enabled: bool, user: str = Depends(require_auth)):
-    return update_lighting_state(auto_mode=enabled)
+    state = update_lighting_state(auto_mode=enabled)
+    pubnub_bridge.publish_control(state)
+    return state
 
 
 @app.put("/lights/brightness/{level}")
 def change_brightness(level: int, user: str = Depends(require_auth)):
     if level < 0 or level > 100:
         raise HTTPException(status_code=400, detail="Brightness must be between 0 and 100")
-    return update_lighting_state(brightness=level, auto_mode=False)
+    state = update_lighting_state(brightness=level, auto_mode=False)
+    pubnub_bridge.publish_control(state)
+    return state
 
 
 @app.put("/lights/colour/{colour}")
@@ -235,4 +254,12 @@ def change_colour(colour: str, user: str = Depends(require_auth)):
     allowed = {"purple", "blue", "red", "green", "white"}
     if colour not in allowed:
         raise HTTPException(status_code=400, detail="Unsupported colour")
-    return update_lighting_state(colour=colour)
+    state = update_lighting_state(colour=colour)
+    pubnub_bridge.publish_control(state)
+    return state
+
+
+@app.post("/devices/token")
+def issue_device_token(req: DeviceTokenRequest, user: str = Depends(require_auth)):
+    token = pubnub_bridge.grant_device_token(req.device_id, req.ttl_minutes)
+    return {"device_id": req.device_id, "ttl_minutes": req.ttl_minutes, "token": token}
